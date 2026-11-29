@@ -18,6 +18,11 @@ namespace ERP.Application.Interfaces
         IFulfillmentTaskRepository FulfillmentTasks { get; }
         IProductStockRepository ProductStocks { get; }
         IShipmentRepository Shipments { get; }
+        IRawMaterialRepository RawMaterials { get; }
+        IBomRepository Boms { get; }
+        IRawMaterialStockRepository RawMaterialStocks { get; }
+        IProductionOrderRepository ProductionOrders { get; }
+        bool HasActiveTransaction { get; }
         public IGenericRepository<T> Repository<T>() where T : class;
         public Task<IDbContextTransaction> BeginTransactionAsync();
         public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken);

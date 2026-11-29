@@ -234,6 +234,13 @@ public class ProductStockService(IUnitOfWork unitOfWork) : IProductStockService
         int warehouseId,
         CancellationToken cancellationToken = default)
     {
+        if (unitOfWork.HasActiveTransaction)
+        {
+            await RecheckWaitingTasksCoreAsync(warehouseId, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
         await using var transaction = await unitOfWork.BeginSerializableTransactionAsync(
             cancellationToken);
 

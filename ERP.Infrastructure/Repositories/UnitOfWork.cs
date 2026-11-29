@@ -21,6 +21,10 @@ namespace ERP.Infrastructure.Repositories
             FulfillmentTasks = new FulfillmentTaskRepository(context);
             ProductStocks = new ProductStockRepository(context);
             Shipments = new ShipmentRepository(context);
+            RawMaterials = new RawMaterialRepository(context);
+            Boms = new BomRepository(context);
+            RawMaterialStocks = new RawMaterialStockRepository(context);
+            ProductionOrders = new ProductionOrderRepository(context);
         }
 
         public ICustomerRepository Customers { get; }
@@ -30,6 +34,11 @@ namespace ERP.Infrastructure.Repositories
         public IFulfillmentTaskRepository FulfillmentTasks { get; }
         public IProductStockRepository ProductStocks { get; }
         public IShipmentRepository Shipments { get; }
+        public IRawMaterialRepository RawMaterials { get; }
+        public IBomRepository Boms { get; }
+        public IRawMaterialStockRepository RawMaterialStocks { get; }
+        public IProductionOrderRepository ProductionOrders { get; }
+        public bool HasActiveTransaction => _context.Database.CurrentTransaction is not null;
 
         public async Task<IDbContextTransaction> BeginTransactionAsync()
         {

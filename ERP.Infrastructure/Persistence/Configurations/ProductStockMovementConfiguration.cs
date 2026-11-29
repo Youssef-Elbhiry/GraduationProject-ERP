@@ -40,5 +40,9 @@ public class ProductStockMovementConfiguration
             .WithMany(shipment => shipment.Movements)
             .HasForeignKey(movement => movement.ShipmentId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(movement => movement.ProductionOrder)
+            .WithMany()
+            .HasForeignKey(movement => movement.ProductionOrderId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

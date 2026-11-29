@@ -9,4 +9,5 @@ public enum InvoiceStatus { Draft, Issued }
 public enum PaymentMethod { Cash, BankTransfer }
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ProductMovementType { StockIn, Adjustment, Shipment, ProductionOutput }
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum RawMaterialMovementType { StockIn, Adjustment, ProductionConsume }
