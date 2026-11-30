@@ -70,25 +70,81 @@ public class SalesOrderService(
     }
 
     public async Task<List<SalesOrderDto>> GetAllAsync(
-        string? customerUserId, SalesOrderStatus? status, CancellationToken cancellationToken = default) =>
-        (await unitOfWork.SalesOrders.GetAllAsync(customerUserId, status, cancellationToken)).Select(ToDto).ToList();
+        string? customerUserId,
+        SalesOrderStatus? status,
+        CancellationToken cancellationToken = default)
+    {
+        var orders = await unitOfWork.SalesOrders.GetAllAsync(
+            customerUserId,
+            status,
+            cancellationToken);
+        var invoices = await unitOfWork.Invoices.GetAllAsync(
+            customerUserId,
+            null,
+            cancellationToken);
+        var invoicesByOrderId = invoices.ToDictionary(invoice => invoice.SalesOrderId);
+
+        return orders
+            .Select(order => invoicesByOrderId.TryGetValue(order.Id, out var invoice)
+                ? ToDto(order, invoice)
+                : ToDto(order))
+            .ToList();
+    }
 
     public async Task<SalesOrderDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var order = await unitOfWork.SalesOrders.GetByIdAsync(id, cancellationToken);
-        return order is null ? null : ToDto(order);
+        if (order is null)
+        {
+            return null;
+        }
+
+        var invoice = await unitOfWork.Invoices.GetBySalesOrderIdAsync(
+            order.Id,
+            cancellationToken);
+
+        return invoice is null ? ToDto(order) : ToDto(order, invoice);
     }
 
-    public async Task<List<SalesOrderDto>> GetMyOrdersAsync(string customerUserId, CancellationToken cancellationToken = default) =>
-        (await unitOfWork.SalesOrders.GetAllAsync(customerUserId, null, cancellationToken))
-            .Where(x => x.Status != SalesOrderStatus.Draft).Select(ToDto).ToList();
+    public async Task<List<SalesOrderDto>> GetMyOrdersAsync(
+        string customerUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var orders = await unitOfWork.SalesOrders.GetAllAsync(
+            customerUserId,
+            null,
+            cancellationToken);
+        var invoices = await unitOfWork.Invoices.GetAllAsync(
+            customerUserId,
+            InvoiceStatus.Issued,
+            cancellationToken);
+        var invoicesByOrderId = invoices.ToDictionary(invoice => invoice.SalesOrderId);
+
+        return orders
+            .Where(order => order.Status != SalesOrderStatus.Draft)
+            .Select(order => invoicesByOrderId.TryGetValue(order.Id, out var invoice)
+                ? ToDto(order, invoice)
+                : ToDto(order))
+            .ToList();
+    }
 
     public async Task<SalesOrderDto?> GetMyOrderAsync(string customerUserId, int id, CancellationToken cancellationToken = default)
     {
         var order = await unitOfWork.SalesOrders.GetByIdAsync(id, cancellationToken);
-        return order is null || order.CustomerUserId != customerUserId || order.Status == SalesOrderStatus.Draft
-            ? null
-            : ToDto(order);
+        if (order is null
+            || order.CustomerUserId != customerUserId
+            || order.Status == SalesOrderStatus.Draft)
+        {
+            return null;
+        }
+
+        var invoice = await unitOfWork.Invoices.GetBySalesOrderIdAsync(
+            order.Id,
+            cancellationToken);
+
+        return invoice is null || invoice.Status != InvoiceStatus.Issued
+            ? ToDto(order)
+            : ToDto(order, invoice);
     }
 
     public async Task<SalesOrderOperationResult<SendSalesOrderResultDto>> SendAsync(int id, CancellationToken cancellationToken = default)
@@ -263,7 +319,9 @@ public class SalesOrderService(
         }).ToList(), null);
     }
 
-    private static SalesOrderDto ToDto(SalesOrderEntity order)
+    private static SalesOrderDto ToDto(
+        SalesOrderEntity order,
+        ERP.Domain.Entities.Invoice? invoice = null)
     {
         var now = DateTime.UtcNow;
         var lines = order.Lines.Select(x => new SalesOrderLineDto
@@ -290,9 +348,39 @@ public class SalesOrderService(
             Total = lines.Sum(x => x.LineTotal),
             IsExpired = order.Status == SalesOrderStatus.Sent && order.ValidUntil < now,
             DeliveryState = order.FulfillmentTask?.Status.ToString(),
-            InvoiceState = null,
-            PaymentState = null
+            InvoiceState = invoice?.Status.ToString(),
+            PaymentState = GetPaymentState(invoice, now)
         };
+    }
+
+    private static string? GetPaymentState(
+        ERP.Domain.Entities.Invoice? invoice,
+        DateTime now)
+    {
+        if (invoice is null)
+        {
+            return null;
+        }
+
+        var total = invoice.SalesOrder.Lines
+            .Sum(line => line.UnitPrice * line.Qty);
+        var amountPaid = invoice.Payments
+            .Sum(payment => payment.Amount);
+        var balance = total - amountPaid;
+
+        if (balance <= 0)
+        {
+            return "Paid";
+        }
+
+        if (invoice.Status == InvoiceStatus.Issued
+            && invoice.DueDate.HasValue
+            && invoice.DueDate.Value.Date < now.Date)
+        {
+            return "Overdue";
+        }
+
+        return amountPaid == 0 ? "Unpaid" : "PartiallyPaid";
     }
 
     private static decimal CalculateTotal(SalesOrderEntity order) => order.Lines.Sum(x => x.UnitPrice * x.Qty);

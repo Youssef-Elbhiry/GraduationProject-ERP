@@ -22,6 +22,8 @@ namespace ERP.Application.Interfaces
         IBomRepository Boms { get; }
         IRawMaterialStockRepository RawMaterialStocks { get; }
         IProductionOrderRepository ProductionOrders { get; }
+        IInvoiceRepository Invoices { get; }
+        IPaymentRepository Payments { get; }
         bool HasActiveTransaction { get; }
         public IGenericRepository<T> Repository<T>() where T : class;
         public Task<IDbContextTransaction> BeginTransactionAsync();

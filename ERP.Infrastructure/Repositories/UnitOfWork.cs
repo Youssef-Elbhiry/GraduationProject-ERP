@@ -25,6 +25,8 @@ namespace ERP.Infrastructure.Repositories
             Boms = new BomRepository(context);
             RawMaterialStocks = new RawMaterialStockRepository(context);
             ProductionOrders = new ProductionOrderRepository(context);
+            Invoices = new InvoiceRepository(context);
+            Payments = new PaymentRepository(context);
         }
 
         public ICustomerRepository Customers { get; }
@@ -38,6 +40,8 @@ namespace ERP.Infrastructure.Repositories
         public IBomRepository Boms { get; }
         public IRawMaterialStockRepository RawMaterialStocks { get; }
         public IProductionOrderRepository ProductionOrders { get; }
+        public IInvoiceRepository Invoices { get; }
+        public IPaymentRepository Payments { get; }
         public bool HasActiveTransaction => _context.Database.CurrentTransaction is not null;
 
         public async Task<IDbContextTransaction> BeginTransactionAsync()

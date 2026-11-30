@@ -8,6 +8,7 @@ using ERP.Application.RawMaterial;
 using ERP.Application.Bom;
 using ERP.Application.RawMaterialStock;
 using ERP.Application.ProductionOrder;
+using ERP.Application.Invoice;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,7 +38,9 @@ namespace ERP.Application.Extensions;
         services.AddScoped<IBomService, BomService>();
         services.AddScoped<IRawMaterialStockService, RawMaterialStockService>();
         services.AddScoped<IProductionOrderService, ProductionOrderService>();
+        services.AddScoped<IInvoiceService, InvoiceService>();
 
         services.Configure<JwtOptions>(configuration.GetSection("JWT"));
+        services.Configure<InvoiceOptions>(configuration.GetSection("Invoice"));
     }
 }

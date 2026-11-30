@@ -26,6 +26,8 @@ public class ErpDbContext : IdentityDbContext<AppUser>
     public DbSet<RawMaterialStock> RawMaterialStocks { get; set; }
     public DbSet<RawMaterialMovement> RawMaterialMovements { get; set; }
     public DbSet<ProductionOrder> ProductionOrders { get; set; }
+    public DbSet<Invoice> Invoices { get; set; }
+    public DbSet<Payment> Payments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
