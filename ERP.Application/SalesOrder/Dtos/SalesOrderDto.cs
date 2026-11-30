@@ -17,4 +17,14 @@ public class SalesOrderDto
     public string? DeliveryState { get; set; }
     public string? InvoiceState { get; set; }
     public string? PaymentState { get; set; }
+    public ShipmentTrackingDto? Shipment { get; set; }
+}
+
+public class ShipmentTrackingDto
+{
+    public string ShipmentNo { get; set; } = string.Empty;
+    public string Carrier { get; set; } = string.Empty;
+    public string? TrackingNo { get; set; }
+    public DateTime ShippedAt { get; set; }
+    public DateTime? DeliveredAt { get; set; }
 }

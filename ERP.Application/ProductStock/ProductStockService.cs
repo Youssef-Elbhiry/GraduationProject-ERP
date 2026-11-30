@@ -32,17 +32,72 @@ public class ProductStockService(IUnitOfWork unitOfWork) : IProductStockService
             onHandQty - reservedQty);
     }
 
-    public async Task<List<StockMovementDto>> GetMovementsAsync(
+    public async Task<ERP.Application.Common.PagedResult<ProductStockDto>> GetAllAsync(
         int? productId,
         int? warehouseId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null)
     {
-        var movements = await unitOfWork.ProductStocks.GetMovementsAsync(
+        var query = pageQuery ?? new ERP.Application.Common.PageQuery();
+        var (stocks, totalCount) = await unitOfWork.ProductStocks.GetPageAsync(
             productId,
             warehouseId,
+            query.Skip,
+            query.NormalizedPageSize,
+            cancellationToken);
+        var readyTasks = await unitOfWork.FulfillmentTasks.GetWarehouseTasksAsync(
+            warehouseId,
+            FulfillmentStatus.Ready,
+            cancellationToken);
+        var reservedByStock = readyTasks
+            .SelectMany(task => task.SalesOrder.Lines.Select(line => new
+            {
+                task.WarehouseId,
+                line.ProductId,
+                line.Qty
+            }))
+            .GroupBy(item => (item.ProductId, item.WarehouseId))
+            .ToDictionary(
+                group => group.Key,
+                group => group.Sum(item => item.Qty));
+
+        var items = stocks
+            .Select(stock =>
+            {
+                var reservedQty = reservedByStock.GetValueOrDefault(
+                    (stock.ProductId, stock.WarehouseId));
+
+                return new ProductStockDto(
+                    stock.ProductId,
+                    stock.WarehouseId,
+                    stock.OnHandQty,
+                    reservedQty,
+                    stock.OnHandQty - reservedQty);
+            })
+            .ToList();
+
+        return new ERP.Application.Common.PagedResult<ProductStockDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
+    }
+
+    public async Task<ERP.Application.Common.PagedResult<StockMovementDto>> GetMovementsAsync(
+        int? productId,
+        int? warehouseId,
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null)
+    {
+        var query = pageQuery ?? new ERP.Application.Common.PageQuery();
+        var (movements, totalCount) = await unitOfWork.ProductStocks.GetMovementsAsync(
+            productId,
+            warehouseId,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
 
-        return movements
+        var items = movements
             .Select(movement => new StockMovementDto(
                 movement.Id,
                 movement.ProductId,
@@ -54,6 +109,12 @@ public class ProductStockService(IUnitOfWork unitOfWork) : IProductStockService
                 movement.Note,
                 movement.ShipmentId))
             .ToList();
+
+        return new ERP.Application.Common.PagedResult<StockMovementDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<OperationResult<ProductStockDto>> AdjustAsync(
@@ -140,22 +201,30 @@ public class ProductStockService(IUnitOfWork unitOfWork) : IProductStockService
             await GetAsync(dto.ProductId, dto.WarehouseId, cancellationToken));
     }
 
-    public async Task<List<FulfillmentTaskDto>> GetTasksAsync(
+    public async Task<ERP.Application.Common.PagedResult<FulfillmentTaskDto>> GetTasksAsync(
         FulfillmentStatus? status,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null)
     {
-        var tasks = await unitOfWork.FulfillmentTasks.GetWarehouseTasksAsync(
+        var query = pageQuery ?? new ERP.Application.Common.PageQuery();
+        var (tasks, totalCount) = await unitOfWork.FulfillmentTasks.GetWarehouseTasksPageAsync(
             null,
             status,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
-        var result = new List<FulfillmentTaskDto>();
+        var result = new List<FulfillmentTaskDto>(tasks.Count);
 
         foreach (var task in tasks)
         {
             result.Add(await BuildTaskDtoAsync(task, cancellationToken));
         }
 
-        return result;
+        return new ERP.Application.Common.PagedResult<FulfillmentTaskDto>(
+            result,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<FulfillmentTaskDto?> GetTaskAsync(

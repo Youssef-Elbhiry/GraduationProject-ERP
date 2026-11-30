@@ -7,16 +7,24 @@ namespace ERP.Infrastructure.Repositories;
 
 public class PaymentRepository(ErpDbContext context) : IPaymentRepository
 {
-    public Task<List<Payment>> GetByInvoiceIdAsync(
+    public async Task<(List<Payment> Items, int TotalCount)> GetByInvoiceIdAsync(
         int invoiceId,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
-        return context.Payments
+        var query = context.Payments
             .AsNoTracking()
-            .Where(payment => payment.InvoiceId == invoiceId)
+            .Where(payment => payment.InvoiceId == invoiceId);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var payments = await query
             .OrderBy(payment => payment.PaidAt)
             .ThenBy(payment => payment.Id)
+            .Skip(skip)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (payments, totalCount);
     }
 
     public async Task<decimal> GetTotalByInvoiceIdAsync(
@@ -28,6 +36,16 @@ public class PaymentRepository(ErpDbContext context) : IPaymentRepository
             .SumAsync(payment => (decimal?)payment.Amount, cancellationToken);
 
         return total ?? 0m;
+    }
+
+    public Task<bool> HasAnyByInvoiceIdAsync(
+        int invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        return context.Payments
+            .AnyAsync(
+                payment => payment.InvoiceId == invoiceId,
+                cancellationToken);
     }
 
     public Task AddAsync(

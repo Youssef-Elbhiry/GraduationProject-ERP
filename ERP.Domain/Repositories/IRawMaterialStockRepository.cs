@@ -9,14 +9,23 @@ public interface IRawMaterialStockRepository
         int factoryId,
         CancellationToken cancellationToken = default);
 
+    Task<(List<RawMaterialStock> Items, int TotalCount)> GetPageAsync(
+        int? rawMaterialId,
+        int? factoryId,
+        int skip,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
     Task<List<RawMaterialStock>> GetByMaterialsAsync(
         IEnumerable<int> rawMaterialIds,
         int factoryId,
         CancellationToken cancellationToken = default);
 
-    Task<List<RawMaterialMovement>> GetMovementsAsync(
+    Task<(List<RawMaterialMovement> Items, int TotalCount)> GetMovementsAsync(
         int? rawMaterialId,
         int? factoryId,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default);
 
     Task AddMovementAsync(

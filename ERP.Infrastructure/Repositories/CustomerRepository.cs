@@ -8,12 +8,27 @@ namespace ERP.Infrastructure.Repositories;
 
 public class CustomerRepository(ErpDbContext context) : ICustomerRepository
 {
-    public Task<List<AppUser>> GetCustomersAsync(CancellationToken cancellationToken = default) =>
-        (from user in context.Users
+    public async Task<(List<AppUser> Items, int TotalCount)> GetCustomersAsync(
+        int skip,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = (from user in context.Users
          join userRole in context.UserRoles on user.Id equals userRole.UserId
          join role in context.Roles on userRole.RoleId equals role.Id
          where role.Name == UserRole.Customer
-         select user).Distinct().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+         select user).Distinct();
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var customers = await query
+            .OrderBy(user => user.Name)
+            .ThenBy(user => user.Id)
+            .Skip(skip)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (customers, totalCount);
+    }
 
     public Task<AppUser?> GetCustomerByIdAsync(string customerUserId, CancellationToken cancellationToken = default) =>
         (from user in context.Users

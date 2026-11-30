@@ -9,8 +9,10 @@ namespace ERP.Infrastructure.Repositories;
 public class ProductionOrderRepository(ErpDbContext context)
     : IProductionOrderRepository
 {
-    public Task<List<ProductionOrder>> GetAllAsync(
+    public async Task<(List<ProductionOrder> Items, int TotalCount)> GetAllAsync(
         ProductionStatus? status,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
         var query = context.ProductionOrders
@@ -25,10 +27,15 @@ public class ProductionOrderRepository(ErpDbContext context)
             query = query.Where(order => order.Status == status.Value);
         }
 
-        return query
+        var totalCount = await query.CountAsync(cancellationToken);
+        var orders = await query
             .OrderByDescending(order => order.CreatedAt)
             .ThenByDescending(order => order.Id)
+            .Skip(skip)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (orders, totalCount);
     }
 
     public Task<ProductionOrder?> GetByIdAsync(

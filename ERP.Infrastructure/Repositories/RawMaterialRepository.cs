@@ -7,14 +7,21 @@ namespace ERP.Infrastructure.Repositories;
 
 public class RawMaterialRepository(ErpDbContext context) : IRawMaterialRepository
 {
-    public Task<List<RawMaterial>> GetAllAsync(
+    public async Task<(List<RawMaterial> Items, int TotalCount)> GetAllAsync(
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
-        return context.RawMaterials
-            .AsNoTracking()
+        var query = context.RawMaterials.AsNoTracking();
+        var totalCount = await query.CountAsync(cancellationToken);
+        var materials = await query
             .OrderBy(material => material.Name)
             .ThenBy(material => material.Id)
+            .Skip(skip)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (materials, totalCount);
     }
 
     public Task<RawMaterial?> GetByIdAsync(

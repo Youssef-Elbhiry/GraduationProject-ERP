@@ -51,17 +51,48 @@ public class RawMaterialStockService(IUnitOfWork unitOfWork)
                 stock?.OnHandQty ?? 0m));
     }
 
-    public async Task<List<RawMaterialMovementDto>> GetMovementsAsync(
+    public async Task<PagedResult<RawMaterialStockDto>> GetAllAsync(
         int? rawMaterialId,
         int? factoryId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
-        var movements = await unitOfWork.RawMaterialStocks.GetMovementsAsync(
+        var query = pageQuery ?? new PageQuery();
+        var (stocks, totalCount) = await unitOfWork.RawMaterialStocks.GetPageAsync(
             rawMaterialId,
             factoryId,
+            query.Skip,
+            query.NormalizedPageSize,
+            cancellationToken);
+        var items = stocks
+            .Select(stock => new RawMaterialStockDto(
+                stock.RawMaterialId,
+                stock.FactoryId,
+                stock.OnHandQty))
+            .ToList();
+
+        return new PagedResult<RawMaterialStockDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
+    }
+
+    public async Task<PagedResult<RawMaterialMovementDto>> GetMovementsAsync(
+        int? rawMaterialId,
+        int? factoryId,
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
+    {
+        var query = pageQuery ?? new PageQuery();
+        var (movements, totalCount) = await unitOfWork.RawMaterialStocks.GetMovementsAsync(
+            rawMaterialId,
+            factoryId,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
 
-        return movements
+        var items = movements
             .Select(movement => new RawMaterialMovementDto(
                 movement.Id,
                 movement.RawMaterialId,
@@ -73,6 +104,12 @@ public class RawMaterialStockService(IUnitOfWork unitOfWork)
                 movement.Note,
                 movement.ProductionOrderId))
             .ToList();
+
+        return new PagedResult<RawMaterialMovementDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<OperationResult<RawMaterialStockDto>> AdjustAsync(

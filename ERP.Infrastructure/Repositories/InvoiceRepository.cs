@@ -16,6 +16,17 @@ public class InvoiceRepository(ErpDbContext context) : IInvoiceRepository
             .FirstOrDefaultAsync(invoice => invoice.Id == id, cancellationToken);
     }
 
+    public Task<InvoiceStatus?> GetStatusByIdAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        return context.Invoices
+            .AsNoTracking()
+            .Where(invoice => invoice.Id == id)
+            .Select(invoice => (InvoiceStatus?)invoice.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<Invoice?> GetByIdForCustomerAsync(
         int id,
         string customerUserId,
@@ -37,9 +48,11 @@ public class InvoiceRepository(ErpDbContext context) : IInvoiceRepository
                 cancellationToken);
     }
 
-    public Task<List<Invoice>> GetAllAsync(
+    public async Task<(List<Invoice> Items, int TotalCount)> GetAllAsync(
         string? customerUserId,
         InvoiceStatus? status,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
         IQueryable<Invoice> query = BaseQuery().AsNoTracking();
@@ -55,8 +68,29 @@ public class InvoiceRepository(ErpDbContext context) : IInvoiceRepository
             query = query.Where(invoice => invoice.Status == status.Value);
         }
 
-        return query
+        var totalCount = await query.CountAsync(cancellationToken);
+        var invoices = await query
             .OrderByDescending(invoice => invoice.Id)
+            .Skip(skip)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (invoices, totalCount);
+    }
+
+    public Task<List<Invoice>> GetBySalesOrderIdsAsync(
+        IEnumerable<int> salesOrderIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = salesOrderIds.ToList();
+        if (ids.Count == 0)
+        {
+            return Task.FromResult(new List<Invoice>());
+        }
+
+        return BaseQuery()
+            .AsNoTracking()
+            .Where(invoice => ids.Contains(invoice.SalesOrderId))
             .ToListAsync(cancellationToken);
     }
 
@@ -77,6 +111,11 @@ public class InvoiceRepository(ErpDbContext context) : IInvoiceRepository
         CancellationToken cancellationToken = default)
     {
         return context.Invoices.AddAsync(invoice, cancellationToken).AsTask();
+    }
+
+    public void Remove(Invoice invoice)
+    {
+        context.Invoices.Remove(invoice);
     }
 
     private IQueryable<Invoice> BaseQuery()

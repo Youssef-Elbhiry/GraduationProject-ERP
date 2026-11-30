@@ -1,4 +1,5 @@
 using ERP.Application.Interfaces;
+using ERP.Application.Common;
 using ERP.Application.ProductStock;
 using ERP.Application.SalesOrder.Dtos;
 using ERP.Domain.Constants;
@@ -69,26 +70,36 @@ public class SalesOrderService(
         return SalesOrderOperationResult<SalesOrderDto>.Success(ToDto(order));
     }
 
-    public async Task<List<SalesOrderDto>> GetAllAsync(
+    public async Task<PagedResult<SalesOrderDto>> GetAllAsync(
         string? customerUserId,
         SalesOrderStatus? status,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
-        var orders = await unitOfWork.SalesOrders.GetAllAsync(
+        var query = pageQuery ?? new PageQuery();
+        var (orders, totalCount) = await unitOfWork.SalesOrders.GetAllAsync(
             customerUserId,
             status,
+            false,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
-        var invoices = await unitOfWork.Invoices.GetAllAsync(
-            customerUserId,
-            null,
+        var invoices = await unitOfWork.Invoices.GetBySalesOrderIdsAsync(
+            orders.Select(order => order.Id),
             cancellationToken);
         var invoicesByOrderId = invoices.ToDictionary(invoice => invoice.SalesOrderId);
 
-        return orders
+        var items = orders
             .Select(order => invoicesByOrderId.TryGetValue(order.Id, out var invoice)
                 ? ToDto(order, invoice)
                 : ToDto(order))
             .ToList();
+
+        return new PagedResult<SalesOrderDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<SalesOrderDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -106,26 +117,36 @@ public class SalesOrderService(
         return invoice is null ? ToDto(order) : ToDto(order, invoice);
     }
 
-    public async Task<List<SalesOrderDto>> GetMyOrdersAsync(
+    public async Task<PagedResult<SalesOrderDto>> GetMyOrdersAsync(
         string customerUserId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
-        var orders = await unitOfWork.SalesOrders.GetAllAsync(
+        var query = pageQuery ?? new PageQuery();
+        var (orders, totalCount) = await unitOfWork.SalesOrders.GetAllAsync(
             customerUserId,
             null,
+            true,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
-        var invoices = await unitOfWork.Invoices.GetAllAsync(
-            customerUserId,
-            InvoiceStatus.Issued,
+        var invoices = await unitOfWork.Invoices.GetBySalesOrderIdsAsync(
+            orders.Select(order => order.Id),
             cancellationToken);
         var invoicesByOrderId = invoices.ToDictionary(invoice => invoice.SalesOrderId);
 
-        return orders
-            .Where(order => order.Status != SalesOrderStatus.Draft)
+        var items = orders
             .Select(order => invoicesByOrderId.TryGetValue(order.Id, out var invoice)
+                && invoice.Status == InvoiceStatus.Issued
                 ? ToDto(order, invoice)
                 : ToDto(order))
             .ToList();
+
+        return new PagedResult<SalesOrderDto>(
+            items,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<SalesOrderDto?> GetMyOrderAsync(string customerUserId, int id, CancellationToken cancellationToken = default)
@@ -349,7 +370,17 @@ public class SalesOrderService(
             IsExpired = order.Status == SalesOrderStatus.Sent && order.ValidUntil < now,
             DeliveryState = order.FulfillmentTask?.Status.ToString(),
             InvoiceState = invoice?.Status.ToString(),
-            PaymentState = GetPaymentState(invoice, now)
+            PaymentState = GetPaymentState(invoice, now),
+            Shipment = order.FulfillmentTask?.Shipment is { } shipment
+                ? new ShipmentTrackingDto
+                {
+                    ShipmentNo = shipment.ShipmentNo,
+                    Carrier = shipment.Carrier,
+                    TrackingNo = shipment.TrackingNo,
+                    ShippedAt = shipment.ShippedAt,
+                    DeliveredAt = shipment.DeliveredAt
+                }
+                : null
         };
     }
 

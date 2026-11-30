@@ -46,11 +46,21 @@ public class RawMaterialService(IUnitOfWork unitOfWork) : IRawMaterialService
         return new OperationResult<RawMaterialDto>(ToDto(material));
     }
 
-    public async Task<List<RawMaterialDto>> GetAllAsync(
-        CancellationToken cancellationToken = default)
+    public async Task<PagedResult<RawMaterialDto>> GetAllAsync(
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
-        var materials = await unitOfWork.RawMaterials.GetAllAsync(cancellationToken);
-        return materials.Select(ToDto).ToList();
+        var query = pageQuery ?? new PageQuery();
+        var (materials, totalCount) = await unitOfWork.RawMaterials.GetAllAsync(
+            query.Skip,
+            query.NormalizedPageSize,
+            cancellationToken);
+
+        return new PagedResult<RawMaterialDto>(
+            materials.Select(ToDto).ToList(),
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<RawMaterialDto?> GetByIdAsync(

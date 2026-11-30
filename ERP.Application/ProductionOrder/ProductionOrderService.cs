@@ -91,12 +91,16 @@ public class ProductionOrderService(
         return new OperationResult<ProductionOrderDto>(createdOrder!);
     }
 
-    public async Task<List<ProductionOrderDto>> GetAllAsync(
+    public async Task<PagedResult<ProductionOrderDto>> GetAllAsync(
         ProductionStatus? status,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
-        var orders = await unitOfWork.ProductionOrders.GetAllAsync(
+        var query = pageQuery ?? new PageQuery();
+        var (orders, totalCount) = await unitOfWork.ProductionOrders.GetAllAsync(
             status,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
         var results = new List<ProductionOrderDto>(orders.Count);
 
@@ -105,7 +109,11 @@ public class ProductionOrderService(
             results.Add(await BuildDtoAsync(order, cancellationToken));
         }
 
-        return results;
+        return new PagedResult<ProductionOrderDto>(
+            results,
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<ProductionOrderDto?> GetByIdAsync(

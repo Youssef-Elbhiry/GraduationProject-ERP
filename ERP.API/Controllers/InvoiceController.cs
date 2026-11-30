@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Application.Invoice;
 using ERP.Application.Invoice.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -50,17 +51,34 @@ public class InvoiceController(IInvoiceService invoiceService) : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRole.Accountant)]
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await invoiceService.DeleteAsync(id, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return StatusCode(result.StatusCode, result.Error);
+        }
+
+        return NoContent();
+    }
+
     [HttpGet]
     [Authorize(Roles = UserRole.Accountant + "," + UserRole.Sales)]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? customerUserId,
         [FromQuery] InvoiceStatus? status,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var invoices = await invoiceService.GetAllAsync(
             customerUserId,
             status,
-            cancellationToken);
+            cancellationToken,
+            pageQuery);
 
         return Ok(invoices);
     }
@@ -110,9 +128,13 @@ public class InvoiceController(IInvoiceService invoiceService) : ControllerBase
     [Authorize(Roles = UserRole.Accountant)]
     public async Task<IActionResult> GetPayments(
         int id,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
-        var payments = await invoiceService.GetPaymentsAsync(id, cancellationToken);
+        var payments = await invoiceService.GetPaymentsAsync(
+            id,
+            cancellationToken,
+            pageQuery);
         if (payments is null)
         {
             return NotFound("Invoice not found.");
@@ -124,6 +146,7 @@ public class InvoiceController(IInvoiceService invoiceService) : ControllerBase
     [HttpGet("~/api/me/invoices")]
     [Authorize(Roles = UserRole.Customer)]
     public async Task<IActionResult> GetMyInvoices(
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -135,7 +158,8 @@ public class InvoiceController(IInvoiceService invoiceService) : ControllerBase
         var invoices = await invoiceService.GetAllAsync(
             userId,
             InvoiceStatus.Issued,
-            cancellationToken);
+            cancellationToken,
+            pageQuery);
 
         return Ok(invoices);
     }

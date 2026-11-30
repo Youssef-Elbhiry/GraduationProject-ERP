@@ -4,7 +4,10 @@ namespace ERP.Domain.Repositories;
 
 public interface IRawMaterialRepository
 {
-    Task<List<RawMaterial>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<(List<RawMaterial> Items, int TotalCount)> GetAllAsync(
+        int skip,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
     Task<RawMaterial?> GetByIdAsync(
         int id,

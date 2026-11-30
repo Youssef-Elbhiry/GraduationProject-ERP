@@ -18,6 +18,13 @@ public interface IFulfillmentTaskRepository
         FulfillmentStatus? status,
         CancellationToken cancellationToken = default);
 
+    Task<(List<FulfillmentTask> Items, int TotalCount)> GetWarehouseTasksPageAsync(
+        int? warehouseId,
+        FulfillmentStatus? status,
+        int skip,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
     Task<FulfillmentTask?> GetByIdAsync(
         int id,
         CancellationToken cancellationToken = default);

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Application.ProductStock;
 using ERP.Application.ProductStock.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,16 +15,21 @@ public class ProductStockController(IProductStockService service) : ControllerBa
 {
     [HttpGet]
     public async Task<IActionResult> Get(
-        [FromQuery] int productId,
-        [FromQuery] int warehouseId,
+        [FromQuery] int? productId,
+        [FromQuery] int? warehouseId,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         if (productId <= 0 || warehouseId <= 0)
         {
-            return BadRequest("productId and warehouseId are required.");
+            return BadRequest("productId and warehouseId must be positive when provided.");
         }
 
-        var stock = await service.GetAsync(productId, warehouseId, cancellationToken);
+        var stock = await service.GetAllAsync(
+            productId,
+            warehouseId,
+            cancellationToken,
+            pageQuery);
         return Ok(stock);
     }
 
@@ -31,12 +37,14 @@ public class ProductStockController(IProductStockService service) : ControllerBa
     public async Task<IActionResult> Movements(
         [FromQuery] int? productId,
         [FromQuery] int? warehouseId,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var movements = await service.GetMovementsAsync(
             productId,
             warehouseId,
-            cancellationToken);
+            cancellationToken,
+            pageQuery);
 
         return Ok(movements);
     }

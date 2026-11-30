@@ -1,5 +1,6 @@
 using ERP.Application.RawMaterial;
 using ERP.Application.RawMaterial.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,9 +30,13 @@ public class RawMaterialController(IRawMaterialService service) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PageQuery pageQuery,
+        CancellationToken cancellationToken)
     {
-        var materials = await service.GetAllAsync(cancellationToken);
+        var materials = await service.GetAllAsync(
+            cancellationToken,
+            pageQuery);
         return Ok(materials);
     }
 

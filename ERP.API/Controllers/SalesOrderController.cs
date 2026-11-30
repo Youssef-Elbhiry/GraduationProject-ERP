@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Application.SalesOrder;
 using ERP.Application.SalesOrder.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,8 +36,17 @@ public class SalesOrderController(ISalesOrderService salesOrderService) : Contro
     public async Task<IActionResult> GetAll(
         [FromQuery] string? customerUserId,
         [FromQuery] SalesOrderStatus? status,
-        CancellationToken cancellationToken) =>
-        Ok(await salesOrderService.GetAllAsync(customerUserId, status, cancellationToken));
+        [FromQuery] PageQuery pageQuery,
+        CancellationToken cancellationToken)
+    {
+        var orders = await salesOrderService.GetAllAsync(
+            customerUserId,
+            status,
+            cancellationToken,
+            pageQuery);
+
+        return Ok(orders);
+    }
 
     [HttpGet("{id:int}")]
     [Authorize(Roles = UserRole.Sales + "," + UserRole.Warehouse + "," + UserRole.Accountant)]
@@ -56,11 +66,18 @@ public class SalesOrderController(ISalesOrderService salesOrderService) : Contro
 
     [HttpGet("~/api/me/sales-orders")]
     [Authorize(Roles = UserRole.Customer)]
-    public async Task<IActionResult> GetMyOrders(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMyOrders(
+        [FromQuery] PageQuery pageQuery,
+        CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Unauthorized();
-        return Ok(await salesOrderService.GetMyOrdersAsync(userId, cancellationToken));
+        var orders = await salesOrderService.GetMyOrdersAsync(
+            userId,
+            cancellationToken,
+            pageQuery);
+
+        return Ok(orders);
     }
 
     [HttpGet("~/api/me/sales-orders/{id:int}")]

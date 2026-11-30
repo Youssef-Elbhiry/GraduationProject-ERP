@@ -1,10 +1,13 @@
 using ERP.Application.Customer.Dtos;
+using ERP.Application.Common;
 
 namespace ERP.Application.Customer;
 
 public interface ICustomerService
 {
-    Task<List<CustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default);
+    Task<PagedResult<CustomerDto>> GetCustomersAsync(
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
     Task<CustomerDetailsDto?> GetCustomerAsync(string customerUserId, CancellationToken cancellationToken = default);
     Task<List<CustomerAddressDto>?> GetCustomerAddressesAsync(string customerUserId, CancellationToken cancellationToken = default);
     Task<CustomerAddressDto?> AddCustomerAddressAsync(string customerUserId, CustomerAddressWriteDto dto, CancellationToken cancellationToken = default);

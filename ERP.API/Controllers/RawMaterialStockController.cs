@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Application.RawMaterialStock;
 using ERP.Application.RawMaterialStock.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,32 +16,38 @@ public class RawMaterialStockController(IRawMaterialStockService service)
 {
     [HttpGet]
     public async Task<IActionResult> Get(
-        [FromQuery] int rawMaterialId,
-        [FromQuery] int factoryId,
+        [FromQuery] int? rawMaterialId,
+        [FromQuery] int? factoryId,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
-        var result = await service.GetAsync(
-            rawMaterialId,
-            factoryId,
-            cancellationToken);
-        if (!result.Succeeded)
+        if (rawMaterialId <= 0 || factoryId <= 0)
         {
-            return StatusCode(result.StatusCode, result.Error);
+            return BadRequest(
+                "rawMaterialId and factoryId must be positive when provided.");
         }
 
-        return Ok(result.Value);
+        var result = await service.GetAllAsync(
+            rawMaterialId,
+            factoryId,
+            cancellationToken,
+            pageQuery);
+
+        return Ok(result);
     }
 
     [HttpGet("movements")]
     public async Task<IActionResult> GetMovements(
         [FromQuery] int? rawMaterialId,
         [FromQuery] int? factoryId,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var movements = await service.GetMovementsAsync(
             rawMaterialId,
             factoryId,
-            cancellationToken);
+            cancellationToken,
+            pageQuery);
 
         return Ok(movements);
     }

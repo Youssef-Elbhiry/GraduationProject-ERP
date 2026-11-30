@@ -10,10 +10,17 @@ public interface IRawMaterialStockService
         int factoryId,
         CancellationToken cancellationToken = default);
 
-    Task<List<RawMaterialMovementDto>> GetMovementsAsync(
+    Task<PagedResult<RawMaterialStockDto>> GetAllAsync(
         int? rawMaterialId,
         int? factoryId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
+
+    Task<PagedResult<RawMaterialMovementDto>> GetMovementsAsync(
+        int? rawMaterialId,
+        int? factoryId,
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
 
     Task<OperationResult<RawMaterialStockDto>> AdjustAsync(
         RawMaterialStockAdjustmentDto dto,

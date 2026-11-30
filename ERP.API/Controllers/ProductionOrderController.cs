@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Application.ProductionOrder;
 using ERP.Application.ProductionOrder.Dtos;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,9 +34,13 @@ public class ProductionOrderController(IProductionOrderService service)
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] ProductionStatus? status,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
-        var orders = await service.GetAllAsync(status, cancellationToken);
+        var orders = await service.GetAllAsync(
+            status,
+            cancellationToken,
+            pageQuery);
         return Ok(orders);
     }
 

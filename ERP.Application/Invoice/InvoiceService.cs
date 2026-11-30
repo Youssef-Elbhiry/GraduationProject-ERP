@@ -102,19 +102,69 @@ public class InvoiceService(
         return new OperationResult<InvoiceDto>(ToDto(invoice));
     }
 
-    public async Task<List<InvoiceDto>> GetAllAsync(
-        string? customerUserId,
-        InvoiceStatus? status,
+    public async Task<OperationResult<bool?>> DeleteAsync(
+        int id,
         CancellationToken cancellationToken = default)
     {
-        var invoices = await unitOfWork.Invoices.GetAllAsync(
-            customerUserId,
-            status,
+        await using var transaction = await unitOfWork.BeginSerializableTransactionAsync(
             cancellationToken);
 
-        return invoices
-            .Select(ToDto)
-            .ToList();
+        var currentStatus = await unitOfWork.Invoices.GetStatusByIdAsync(
+            id,
+            cancellationToken);
+        if (currentStatus is null)
+        {
+            return Failure<bool?>(404, "Invoice not found.");
+        }
+
+        if (currentStatus != InvoiceStatus.Draft)
+        {
+            return Failure<bool?>(409, "Issued invoices cannot be deleted");
+        }
+
+        var invoice = await unitOfWork.Invoices.GetByIdAsync(
+            id,
+            cancellationToken);
+        if (invoice is null)
+        {
+            return Failure<bool?>(404, "Invoice not found.");
+        }
+
+        if (await unitOfWork.Payments.HasAnyByInvoiceIdAsync(
+                invoice.Id,
+                cancellationToken))
+        {
+            return Failure<bool?>(
+                409,
+                "Invoices with payments cannot be deleted.");
+        }
+
+        unitOfWork.Invoices.Remove(invoice);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return new OperationResult<bool?>(true);
+    }
+
+    public async Task<PagedResult<InvoiceDto>> GetAllAsync(
+        string? customerUserId,
+        InvoiceStatus? status,
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
+    {
+        var query = pageQuery ?? new PageQuery();
+        var (invoices, totalCount) = await unitOfWork.Invoices.GetAllAsync(
+            customerUserId,
+            status,
+            query.Skip,
+            query.NormalizedPageSize,
+            cancellationToken);
+
+        return new PagedResult<InvoiceDto>(
+            invoices.Select(ToDto).ToList(),
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<InvoiceDto?> GetByIdAsync(
@@ -210,22 +260,28 @@ public class InvoiceService(
         return new OperationResult<PaymentDto>(ToDto(payment));
     }
 
-    public async Task<List<PaymentDto>?> GetPaymentsAsync(
+    public async Task<PagedResult<PaymentDto>?> GetPaymentsAsync(
         int invoiceId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
     {
         if (await unitOfWork.Invoices.GetByIdAsync(invoiceId, cancellationToken) is null)
         {
             return null;
         }
 
-        var payments = await unitOfWork.Payments.GetByInvoiceIdAsync(
+        var query = pageQuery ?? new PageQuery();
+        var (payments, totalCount) = await unitOfWork.Payments.GetByInvoiceIdAsync(
             invoiceId,
+            query.Skip,
+            query.NormalizedPageSize,
             cancellationToken);
 
-        return payments
-            .Select(ToDto)
-            .ToList();
+        return new PagedResult<PaymentDto>(
+            payments.Select(ToDto).ToList(),
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
     }
 
     public async Task<CustomerStatementDto> GetStatementAsync(

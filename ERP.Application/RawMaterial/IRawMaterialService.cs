@@ -9,8 +9,9 @@ public interface IRawMaterialService
         RawMaterialWriteDto dto,
         CancellationToken cancellationToken = default);
 
-    Task<List<RawMaterialDto>> GetAllAsync(
-        CancellationToken cancellationToken = default);
+    Task<PagedResult<RawMaterialDto>> GetAllAsync(
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
 
     Task<RawMaterialDto?> GetByIdAsync(
         int id,

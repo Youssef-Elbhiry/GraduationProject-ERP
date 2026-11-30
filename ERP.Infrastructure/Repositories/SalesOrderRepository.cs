@@ -16,18 +16,20 @@ public class SalesOrderRepository(ErpDbContext context) : ISalesOrderRepository
             .Include(order => order.Lines)
             .Include(order => order.CustomerUser)
             .Include(order => order.FulfillmentTask)
+                .ThenInclude(task => task!.Shipment)
             .FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
     }
 
-    public Task<List<SalesOrder>> GetAllAsync(
+    public async Task<(List<SalesOrder> Items, int TotalCount)> GetAllAsync(
         string? customerUserId,
         SalesOrderStatus? status,
+        bool excludeDraft,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
         IQueryable<SalesOrder> query = context.SalesOrders
-            .AsNoTracking()
-            .Include(order => order.Lines)
-            .Include(order => order.FulfillmentTask);
+            .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(customerUserId))
         {
@@ -39,10 +41,23 @@ public class SalesOrderRepository(ErpDbContext context) : ISalesOrderRepository
             query = query.Where(order => order.Status == status.Value);
         }
 
-        return query
+        if (excludeDraft)
+        {
+            query = query.Where(order => order.Status != SalesOrderStatus.Draft);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var orders = await query
+            .Include(order => order.Lines)
+            .Include(order => order.FulfillmentTask)
+                .ThenInclude(task => task!.Shipment)
             .OrderByDescending(order => order.CreatedAt)
             .ThenByDescending(order => order.Id)
+            .Skip(skip)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (orders, totalCount);
     }
 
     public async Task AddAsync(SalesOrder order, CancellationToken cancellationToken = default) =>

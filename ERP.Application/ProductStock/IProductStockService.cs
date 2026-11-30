@@ -11,19 +11,27 @@ public interface IProductStockService
         int warehouseId,
         CancellationToken cancellationToken = default);
 
-    Task<List<StockMovementDto>> GetMovementsAsync(
+    Task<ERP.Application.Common.PagedResult<ProductStockDto>> GetAllAsync(
         int? productId,
         int? warehouseId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null);
+
+    Task<ERP.Application.Common.PagedResult<StockMovementDto>> GetMovementsAsync(
+        int? productId,
+        int? warehouseId,
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null);
 
     Task<OperationResult<ProductStockDto>> AdjustAsync(
         StockAdjustmentDto dto,
         string userId,
         CancellationToken cancellationToken = default);
 
-    Task<List<FulfillmentTaskDto>> GetTasksAsync(
+    Task<ERP.Application.Common.PagedResult<FulfillmentTaskDto>> GetTasksAsync(
         FulfillmentStatus? status,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        ERP.Application.Common.PageQuery? pageQuery = null);
 
     Task<FulfillmentTaskDto?> GetTaskAsync(
         int id,

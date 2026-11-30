@@ -14,9 +14,18 @@ public interface IProductStockRepository
         int warehouseId,
         CancellationToken cancellationToken = default);
 
-    Task<List<ProductStockMovement>> GetMovementsAsync(
+    Task<(List<ProductStock> Items, int TotalCount)> GetPageAsync(
         int? productId,
         int? warehouseId,
+        int skip,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<(List<ProductStockMovement> Items, int TotalCount)> GetMovementsAsync(
+        int? productId,
+        int? warehouseId,
+        int skip,
+        int pageSize,
         CancellationToken cancellationToken = default);
 
     Task AddMovementAsync(

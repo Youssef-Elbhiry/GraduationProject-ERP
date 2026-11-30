@@ -1,4 +1,5 @@
 using ERP.Application.ProductStock;
+using ERP.Application.Common;
 using ERP.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,13 @@ public class FulfillmentTaskController(IProductStockService service) : Controlle
     [HttpGet]
     public async Task<IActionResult> Get(
         [FromQuery] FulfillmentStatus? status,
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
-        var tasks = await service.GetTasksAsync(status, cancellationToken);
+        var tasks = await service.GetTasksAsync(
+            status,
+            cancellationToken,
+            pageQuery);
         return Ok(tasks);
     }
 

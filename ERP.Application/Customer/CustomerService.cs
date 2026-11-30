@@ -1,4 +1,5 @@
 using ERP.Application.Customer.Dtos;
+using ERP.Application.Common;
 using ERP.Application.Interfaces;
 using ERP.Domain.Entities;
 
@@ -6,8 +7,22 @@ namespace ERP.Application.Customer;
 
 public class CustomerService(IUnitOfWork unitOfWork) : ICustomerService
 {
-    public async Task<List<CustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default) =>
-        (await unitOfWork.Customers.GetCustomersAsync(cancellationToken)).Select(ToDto).ToList();
+    public async Task<PagedResult<CustomerDto>> GetCustomersAsync(
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null)
+    {
+        var query = pageQuery ?? new PageQuery();
+        var (customers, totalCount) = await unitOfWork.Customers.GetCustomersAsync(
+            query.Skip,
+            query.NormalizedPageSize,
+            cancellationToken);
+
+        return new PagedResult<CustomerDto>(
+            customers.Select(ToDto).ToList(),
+            query.NormalizedPage,
+            query.NormalizedPageSize,
+            totalCount);
+    }
 
     public async Task<CustomerDetailsDto?> GetCustomerAsync(string customerUserId, CancellationToken cancellationToken = default)
     {

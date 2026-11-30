@@ -10,9 +10,10 @@ public interface IProductionOrderService
         ProductionOrderCreateDto dto,
         CancellationToken cancellationToken = default);
 
-    Task<List<ProductionOrderDto>> GetAllAsync(
+    Task<PagedResult<ProductionOrderDto>> GetAllAsync(
         ProductionStatus? status,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
 
     Task<ProductionOrderDto?> GetByIdAsync(
         int id,

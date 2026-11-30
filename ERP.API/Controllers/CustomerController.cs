@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ERP.Domain.Constants;
 using ERP.Application.Customer;
 using ERP.Application.Customer.Dtos;
+using ERP.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,8 +14,16 @@ public class CustomerController(ICustomerService customerService) : ControllerBa
 {
     [HttpGet("customers")]
     [Authorize(Roles = UserRole.Sales)]
-    public async Task<IActionResult> GetCustomers(CancellationToken cancellationToken) =>
-        Ok(await customerService.GetCustomersAsync(cancellationToken));
+    public async Task<IActionResult> GetCustomers(
+        [FromQuery] PageQuery pageQuery,
+        CancellationToken cancellationToken)
+    {
+        var customers = await customerService.GetCustomersAsync(
+            cancellationToken,
+            pageQuery);
+
+        return Ok(customers);
+    }
 
     [HttpGet("customers/{id}")]
     [Authorize(Roles = UserRole.Sales)]

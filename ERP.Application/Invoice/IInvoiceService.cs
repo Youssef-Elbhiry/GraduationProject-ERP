@@ -15,10 +15,15 @@ public interface IInvoiceService
         int id,
         CancellationToken cancellationToken = default);
 
-    Task<List<InvoiceDto>> GetAllAsync(
+    Task<OperationResult<bool?>> DeleteAsync(
+        int id,
+        CancellationToken cancellationToken = default);
+
+    Task<PagedResult<InvoiceDto>> GetAllAsync(
         string? customerUserId,
         InvoiceStatus? status,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
 
     Task<InvoiceDto?> GetByIdAsync(
         int id,
@@ -35,9 +40,10 @@ public interface IInvoiceService
         string userId,
         CancellationToken cancellationToken = default);
 
-    Task<List<PaymentDto>?> GetPaymentsAsync(
+    Task<PagedResult<PaymentDto>?> GetPaymentsAsync(
         int invoiceId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        PageQuery? pageQuery = null);
 
     Task<CustomerStatementDto> GetStatementAsync(
         string customerUserId,
