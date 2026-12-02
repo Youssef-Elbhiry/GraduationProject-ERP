@@ -1,8 +1,3 @@
-
-using ERP.Application.Extensions;
-using ERP.Infrastructure.Extensions;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 namespace ERP.API;
@@ -19,6 +14,7 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
 
+        builder.Services.AddAutoMapper(typeof(ProductProfile).Assembly);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddApplication(builder.Configuration);
 
@@ -49,6 +45,7 @@ public class Program
         //    .AllowCredentials());
         //});
 
+
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
@@ -56,6 +53,7 @@ public class Program
         {
             app.UseSwagger();
             app.UseSwaggerUI();
+
         }
 
         app.UseHttpsRedirection();
