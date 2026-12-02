@@ -1,5 +1,7 @@
 ﻿using ERP.Application.Interfaces;
 using ERP.Infrastructure.Persistence;
+using ERP.Domain.Repositories;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ERP.Infrastructure.Repositories
@@ -12,12 +14,50 @@ namespace ERP.Infrastructure.Repositories
         public UnitOfWork(ErpDbContext context)
         {
             _context = context;
+            Customers = new CustomerRepository(context);
+            Warehouses = new WarehouseRepository(context);
+            Factories = new FactoryRepository(context);
+            SalesOrders = new SalesOrderRepository(context);
+            FulfillmentTasks = new FulfillmentTaskRepository(context);
+            ProductStocks = new ProductStockRepository(context);
+            Shipments = new ShipmentRepository(context);
+            RawMaterials = new RawMaterialRepository(context);
+            Boms = new BomRepository(context);
+            RawMaterialStocks = new RawMaterialStockRepository(context);
+            ProductionOrders = new ProductionOrderRepository(context);
+            Invoices = new InvoiceRepository(context);
+            Payments = new PaymentRepository(context);
         }
+
+        public ICustomerRepository Customers { get; }
+        public IWarehouseRepository Warehouses { get; }
+        public IFactoryRepository Factories { get; }
+        public ISalesOrderRepository SalesOrders { get; }
+        public IFulfillmentTaskRepository FulfillmentTasks { get; }
+        public IProductStockRepository ProductStocks { get; }
+        public IShipmentRepository Shipments { get; }
+        public IRawMaterialRepository RawMaterials { get; }
+        public IBomRepository Boms { get; }
+        public IRawMaterialStockRepository RawMaterialStocks { get; }
+        public IProductionOrderRepository ProductionOrders { get; }
+        public IInvoiceRepository Invoices { get; }
+        public IPaymentRepository Payments { get; }
+        public bool HasActiveTransaction => _context.Database.CurrentTransaction is not null;
 
         public async Task<IDbContextTransaction> BeginTransactionAsync()
         {
             return await _context.Database.BeginTransactionAsync();
 
+        }
+
+        public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+            _context.Database.BeginTransactionAsync(cancellationToken);
+        public Task<IDbContextTransaction> BeginSerializableTransactionAsync(
+            CancellationToken cancellationToken)
+        {
+            return _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable,
+                cancellationToken);
         }
 
         public async Task CommitTransactionAsync()
@@ -55,5 +95,8 @@ namespace ERP.Infrastructure.Repositories
         {
             return await _context.SaveChangesAsync();
         }
+
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken) =>
+            _context.SaveChangesAsync(cancellationToken);
     }
 }
